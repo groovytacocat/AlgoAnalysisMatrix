@@ -4,7 +4,7 @@ INCDIR := inc
 BUILDDIR := build
 
 CC := gcc
-CFLAGS := -Wall -Wextra -I$(INCDIR)
+CFLAGS := -Wall -Wextra -I$(INCDIR) -g
 
 TARGET := MatMul 
 

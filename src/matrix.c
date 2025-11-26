@@ -1,6 +1,6 @@
 #include <matrix.h>
 
-void fill_matrix(int32_t** M, size_t dim) {
+void fill_matrix(uint32_t** M, size_t dim) {
     for (size_t i = 0; i < dim; i++) {
         for (size_t j = 0; j < dim; j++) {
             M[i][j] = rand() % (RAND_CAP + 1);
@@ -8,17 +8,17 @@ void fill_matrix(int32_t** M, size_t dim) {
     }
 }
 
-int32_t** init_matrix(size_t dim) {
-    int32_t** M = calloc(dim, sizeof(int32_t*));
+uint32_t** init_matrix(size_t dim) {
+    uint32_t** M = calloc(dim, sizeof(uint32_t*));
 
     for (size_t i = 0; i < dim; i++) {
-        M[i] = calloc(dim, sizeof(int32_t));
+        M[i] = calloc(dim, sizeof(uint32_t));
     }
 
     return M;
 }
 
-void free_matrix(int32_t** M, size_t dim) {
+void free_matrix(uint32_t** M, size_t dim) {
     for (size_t i = 0; i < dim; i++) {
         free(M[i]);
     }
@@ -26,7 +26,7 @@ void free_matrix(int32_t** M, size_t dim) {
     free(M);
 }
 
-void print_matrix(int32_t** M, size_t dim) {
+void print_matrix(uint32_t** M, size_t dim) {
     for (size_t i = 0; i < dim; i++) {
         printf("[ ");
         for (size_t j = 0; j < dim - 1; j++) {
@@ -37,10 +37,10 @@ void print_matrix(int32_t** M, size_t dim) {
     }
 }
 
-void mat_mul_rec(int32_t** A, size_t row_A, size_t col_A, int32_t** B, size_t row_B,
-                 size_t col_B, int32_t** C, size_t row_C, size_t col_C, size_t dim) {
+void mat_mul_rec(uint32_t** A, size_t row_A, size_t col_A, uint32_t** B, size_t row_B,
+                 size_t col_B, uint32_t** C, size_t row_C, size_t col_C, size_t dim) {
     if (dim == 1) {
-        C[row_C][col_C] += A[row_A][col_C] * B[row_B][col_B];
+        C[row_C][col_C] += A[row_A][col_A] * B[row_B][col_B];
         return;
     }
 
@@ -78,8 +78,8 @@ void mat_mul_rec(int32_t** A, size_t row_A, size_t col_A, int32_t** B, size_t ro
                 col_B + partition, C, row_C + partition, col_C + partition, partition);
 }
 
-void strassen(int32_t** A, size_t row_A, size_t col_A, int32_t** B, size_t row_B,
-              size_t col_B, int32_t** C, size_t row_C, size_t col_C, size_t dim) {
+void strassen(uint32_t** A, size_t row_A, size_t col_A, uint32_t** B, size_t row_B,
+              size_t col_B, uint32_t** C, size_t row_C, size_t col_C, size_t dim) {
     if (dim == 1) {
         C[row_C][col_C] += A[row_A][col_A] * B[row_B][col_B];
         return;
@@ -87,16 +87,29 @@ void strassen(int32_t** A, size_t row_A, size_t col_A, int32_t** B, size_t row_B
 
     size_t partition = dim / 2;
 
-    int32_t** S1  = malloc(partition * sizeof(int32_t*));
-    int32_t** S2  = malloc(partition * sizeof(int32_t*));
-    int32_t** S3  = malloc(partition * sizeof(int32_t*));
-    int32_t** S4  = malloc(partition * sizeof(int32_t*));
-    int32_t** S5  = malloc(partition * sizeof(int32_t*));
-    int32_t** S6  = malloc(partition * sizeof(int32_t*));
-    int32_t** S7  = malloc(partition * sizeof(int32_t*));
-    int32_t** S8  = malloc(partition * sizeof(int32_t*));
-    int32_t** S9  = malloc(partition * sizeof(int32_t*));
-    int32_t** S10 = malloc(partition * sizeof(int32_t*));
+    uint32_t** S1  = malloc(partition * sizeof(uint32_t*));
+    uint32_t** S2  = malloc(partition * sizeof(uint32_t*));
+    uint32_t** S3  = malloc(partition * sizeof(uint32_t*));
+    uint32_t** S4  = malloc(partition * sizeof(uint32_t*));
+    uint32_t** S5  = malloc(partition * sizeof(uint32_t*));
+    uint32_t** S6  = malloc(partition * sizeof(uint32_t*));
+    uint32_t** S7  = malloc(partition * sizeof(uint32_t*));
+    uint32_t** S8  = malloc(partition * sizeof(uint32_t*));
+    uint32_t** S9  = malloc(partition * sizeof(uint32_t*));
+    uint32_t** S10 = malloc(partition * sizeof(uint32_t*));
+
+    for (size_t i = 0; i < partition; i++) {
+        S1[i]  = malloc(partition * sizeof(uint32_t));
+        S2[i]  = malloc(partition * sizeof(uint32_t));
+        S3[i]  = malloc(partition * sizeof(uint32_t));
+        S4[i]  = malloc(partition * sizeof(uint32_t));
+        S5[i]  = malloc(partition * sizeof(uint32_t));
+        S6[i]  = malloc(partition * sizeof(uint32_t));
+        S7[i]  = malloc(partition * sizeof(uint32_t));
+        S8[i]  = malloc(partition * sizeof(uint32_t));
+        S9[i]  = malloc(partition * sizeof(uint32_t));
+        S10[i] = malloc(partition * sizeof(uint32_t));
+    }
 
     for (size_t i = 0; i < partition; i++) {
         for (size_t j = 0; j < partition; j++) {
@@ -119,22 +132,22 @@ void strassen(int32_t** A, size_t row_A, size_t col_A, int32_t** B, size_t row_B
         }
     }
 
-    int32_t** P1 = calloc(partition, sizeof(int32_t*));
-    int32_t** P2 = calloc(partition, sizeof(int32_t*));
-    int32_t** P3 = calloc(partition, sizeof(int32_t*));
-    int32_t** P4 = calloc(partition, sizeof(int32_t*));
-    int32_t** P5 = calloc(partition, sizeof(int32_t*));
-    int32_t** P6 = calloc(partition, sizeof(int32_t*));
-    int32_t** P7 = calloc(partition, sizeof(int32_t*));
+    uint32_t** P1 = calloc(partition, sizeof(uint32_t*));
+    uint32_t** P2 = calloc(partition, sizeof(uint32_t*));
+    uint32_t** P3 = calloc(partition, sizeof(uint32_t*));
+    uint32_t** P4 = calloc(partition, sizeof(uint32_t*));
+    uint32_t** P5 = calloc(partition, sizeof(uint32_t*));
+    uint32_t** P6 = calloc(partition, sizeof(uint32_t*));
+    uint32_t** P7 = calloc(partition, sizeof(uint32_t*));
 
     for (size_t i = 0; i < partition; i++) {
-        P1[i] = calloc(partition, sizeof(int32_t));
-        P2[i] = calloc(partition, sizeof(int32_t));
-        P3[i] = calloc(partition, sizeof(int32_t));
-        P4[i] = calloc(partition, sizeof(int32_t));
-        P5[i] = calloc(partition, sizeof(int32_t));
-        P6[i] = calloc(partition, sizeof(int32_t));
-        P7[i] = calloc(partition, sizeof(int32_t));
+        P1[i] = calloc(partition, sizeof(uint32_t));
+        P2[i] = calloc(partition, sizeof(uint32_t));
+        P3[i] = calloc(partition, sizeof(uint32_t));
+        P4[i] = calloc(partition, sizeof(uint32_t));
+        P5[i] = calloc(partition, sizeof(uint32_t));
+        P6[i] = calloc(partition, sizeof(uint32_t));
+        P7[i] = calloc(partition, sizeof(uint32_t));
     }
 
     strassen(A, row_A, col_A, S1, 0, 0, P1, 0, 0, partition);
@@ -162,4 +175,14 @@ void strassen(int32_t** A, size_t row_A, size_t col_A, int32_t** B, size_t row_B
     free_matrix(P5, partition);
     free_matrix(P6, partition);
     free_matrix(P7, partition);
+    free_matrix(S1, partition);
+    free_matrix(S2, partition);
+    free_matrix(S3, partition);
+    free_matrix(S4, partition);
+    free_matrix(S5, partition);
+    free_matrix(S6, partition);
+    free_matrix(S7, partition);
+    free_matrix(S8, partition);
+    free_matrix(S9, partition);
+    free_matrix(S10, partition);
 }
