@@ -1,6 +1,6 @@
 #include <matrix.h>
 
-void create_matrix(int32_t** M, size_t dim) {
+void fill_matrix(int32_t** M, size_t dim) {
     for (size_t i = 0; i < dim; i++) {
         for (size_t j = 0; j < dim; j++) {
             M[i][j] = rand();
@@ -9,10 +9,10 @@ void create_matrix(int32_t** M, size_t dim) {
 }
 
 int32_t** init_matrix(size_t dim) {
-    int32_t** M = (int32_t**)malloc(dim * sizeof(int32_t*));
+    int32_t** M = (int32_t**)calloc(dim, sizeof(int32_t*));
 
     for (size_t i = 0; i < dim; i++) {
-        M[i] = (int32_t*)malloc(dim * sizeof(int32_t));
+        M[i] = (int32_t*)calloc(dim, sizeof(int32_t));
     }
 
     return M;
@@ -26,40 +26,54 @@ void free_matrix(int32_t** M, size_t dim) {
     free(M);
 }
 
-void print_matrix(const int32_t** M, size_t dim) {
+void print_matrix(int32_t** M, size_t dim) {
     for (size_t i = 0; i < dim; i++) {
-        for (size_t j = 0; j < dim; j++) {
-            printf("%d ", M[i][j]);
+        printf("[ ");
+        for (size_t j = 0; j < dim - 1; j++) {
+            printf("%11d\t", M[i][j]);
         }
 
-        printf("\n");
+        printf("%11d ]\n", M[i][dim - 1]);
     }
 }
 
-int32_t dot_product(int32_t** A, int32_t** B, const size_t len, int32_t row_index,
-                    int32_t col_index) {
-    int32_t res = 0;
-    int32_t row[len];
-    int32_t col[len];
-
-    get_vec(A, row, len, row_index, ROW_FLAG);
-    get_vec(B, col, len, col_index, COL_FLAG);
-
-    for (size_t i = 0; i < len; i++) {
-        res += row[i] * col[i];
+void mat_mul_rec(int32_t** A, size_t row_A, size_t col_A, int32_t** B, size_t row_B,
+                 size_t col_B, int32_t** C, size_t row_C, size_t col_C, size_t dim) {
+    if (dim == 1) {
+        C[row_C][col_C] += A[row_A][col_C] * B[row_B][col_B];
+        return;
     }
 
-    return res;
-}
+    size_t partition = dim / 2;
 
-void get_vec(int32_t** M, int32_t* vec, size_t len, int32_t vec_num, int vec_flag) {
-    if (vec_flag) {
-        for (size_t i = 0; i < len; i++) {
-            vec[i] = M[vec_num][i];
-        }
-    } else {
-        for (size_t i = 0; i < len; i++) {
-            vec[i] = M[i][vec_num];
-        }
-    }
+    // C11 = A11 * B 11
+    mat_mul_rec(A, row_A, col_A, B, row_B, col_B, C, row_C, col_C, partition);
+
+    // C12 = A11 * B12
+    mat_mul_rec(A, row_A, col_A, B, row_B, col_B + partition, C, row_C, col_C + partition,
+                partition);
+
+    // C21 = A21 * B11
+    mat_mul_rec(A, row_A + partition, col_A, B, row_B, col_B, C, row_C + partition, col_C,
+                partition);
+
+    // C22 = A21 * B12
+    mat_mul_rec(A, row_A + partition, col_A, B, row_B, col_B + partition, C,
+                row_C + partition, col_C + partition, partition);
+
+    // C11 = A12 * B22
+    mat_mul_rec(A, row_A, col_A + partition, B, row_B + partition, col_B, C, row_C, col_C,
+                partition);
+
+    // C12 = A12 * B22
+    mat_mul_rec(A, row_A, col_A + partition, B, row_B + partition, col_B + partition, C,
+                row_C, col_C + partition, partition);
+
+    // C21 = A22 * B21
+    mat_mul_rec(A, row_A + partition, col_A + partition, B, row_B + partition, col_B, C,
+                row_C + partition, col_C, partition);
+
+    // C22 = A22 * B22
+    mat_mul_rec(A, row_A + partition, col_A + partition, B, row_B + partition,
+                col_B + partition, C, row_C + partition, col_C + partition, partition);
 }
