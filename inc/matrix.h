@@ -3,7 +3,7 @@
 #include <stdlib.h>
 #include <stdio.h>
 
-#define RAND_CAP 11585
+#define RAND_CAP 2896
 
 // BEGIN PROTO
 void fill_matrix(uint32_t** M, size_t dim);

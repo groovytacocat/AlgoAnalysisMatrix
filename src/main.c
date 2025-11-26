@@ -4,10 +4,8 @@
 #include <stdint.h>
 #include <stddef.h>
 #include <stdlib.h>
-#include <string.h>
 #include <time.h>
 #include <getopt.h>
-#include <time.h>
 
 void print_usage(char* prog) {
     fprintf(stderr, "Usage: %s [-h] -n <matrix dimension>\n", prog);
