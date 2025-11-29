@@ -14,7 +14,7 @@ check_dir() {
 }
 
 replace_protos() {
-	OUTPUT=$(grep -P -A1 "^[a-z].*({|,)$" "$SRC_FILE" | grep -v "int main.*" | grep -Pv "(if .* | for .* | = | ;)" | sed -Ez 's/,\n//g; s/\s\s+/, /g; s/ \{/;/g; s/--\n//g')
+	OUTPUT=$(grep -P -A3 "^[a-z].*({|,)$" "$SRC_FILE" | grep -v "int main.*" | grep -Pv "(if .* | for .* | = | ;)" | sed -Ez 's/,\n//g; s/\s\s+/, /g; s/ \{/;/g; s/--\n//g')
 
 	echo -e "$OUTPUT" > /tmp/insert_file.txt
 
