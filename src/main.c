@@ -51,7 +51,7 @@ double stras_bench(size_t dim, const int32_t A[dim][dim], const int32_t B[dim][d
 
         clock_gettime(CLOCK_MONOTONIC, &start_t);
 
-        strassen(dim, dim, A, B, C);
+        strassen_rec(dim, A, dim, B, dim, C, dim);
 
         clock_gettime(CLOCK_MONOTONIC, &end_t);
 
@@ -93,80 +93,50 @@ int main() {
     srand(time(NULL));
     const int Dimensions[] = {2, 4, 8, 16, 32, 64, 128, 256, 512, 1024};
     size_t    len          = sizeof(Dimensions) / sizeof(Dimensions[0]);
-    /*
-        for (size_t i = 0; i < 6; i++) {
-            int dim = Dimensions[i];
+    for (size_t i = 0; i < len; i++) {
+        int dim = Dimensions[i];
 
-            int32_t* A = init_matrix(dim);
-            int32_t* B = init_matrix(dim);
-            int32_t* C = init_matrix(dim);
-            int32_t* D = init_matrix(dim);
-            int32_t* E = init_matrix(dim);
+        int32_t* A = init_matrix(dim);
+        int32_t* B = init_matrix(dim);
+        int32_t* C = init_matrix(dim);
+        int32_t* D = init_matrix(dim);
+        int32_t* E = init_matrix(dim);
 
-            printf("Average time to multiply matrices of size %u x %u with %d
-       iterations\n", dim, dim, ITERATIONS);
+        printf("Average time to multiply matrices of size %u x %u with %d iterations\n",
+               dim, dim, ITERATIONS);
 
-            fill_matrix(dim, (int32_t(*)[dim])A);
-            fill_matrix(dim, (int32_t(*)[dim])B);
+        fill_matrix(dim, (int32_t(*)[dim])A);
+        fill_matrix(dim, (int32_t(*)[dim])B);
 
-            const int32_t(*Am)[dim] = (const int32_t(*)[dim])A;
-            const int32_t(*Bm)[dim] = (const int32_t(*)[dim])B;
-            int32_t(*Cm)[dim]       = (int32_t(*)[dim])C;
-            int32_t(*Dm)[dim]       = (int32_t(*)[dim])D;
-            int32_t(*Em)[dim]       = (int32_t(*)[dim])E;
+        const int32_t(*Am)[dim] = (const int32_t(*)[dim])A;
+        const int32_t(*Bm)[dim] = (const int32_t(*)[dim])B;
+        int32_t(*Cm)[dim]       = (int32_t(*)[dim])C;
+        int32_t(*Dm)[dim]       = (int32_t(*)[dim])D;
+        int32_t(*Em)[dim]       = (int32_t(*)[dim])E;
 
-            double rec_time   = rec_bench(dim, dim, Am, Bm, Cm, ITERATIONS);
-            double stras_time = stras_bench(dim, Am, Bm, Dm, ITERATIONS);
+        double rec_time   = rec_bench(dim, dim, Am, Bm, Cm, ITERATIONS);
+        double stras_time = stras_bench(dim, Am, Bm, Dm, ITERATIONS);
 
-            matrix_solve(dim, Am, Bm, Em);
+        matrix_solve(dim, Am, Bm, Em);
 
-            printf("Solution is:\n");
-            printMatrix(dim, Em);
-            printf("Checking Recursive == Strassen\n");
-            compareMatrices(dim, Cm, Dm);
+        printf("Checking Recursive == Strassen\n");
+        compareMatrices(dim, Cm, Dm);
 
-            printf("Checking solution vs Rec\n");
-            compareMatrices(dim, Em, Cm);
+        printf("Checking solution vs Rec\n");
+        compareMatrices(dim, Em, Cm);
 
-            printf("Checking Solution vs Strass\n");
-            compareMatrices(dim, Em, Dm);
+        printf("Checking Solution vs Strass\n");
+        compareMatrices(dim, Em, Dm);
 
-            free(A);
-            free(B);
-            free(C);
-            free(D);
-            free(E);
-            printf("Recursive: %12.10f\n", rec_time);
+        free(A);
+        free(B);
+        free(C);
+        free(D);
+        free(E);
+        printf("Recursive: %12.10f\n", rec_time);
 
-            printf("Strassens: %12.10f\n\n", stras_time);
-        }
-    */
-    int32_t A[4][4] = {{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}, {0, 0, 0, 1}};
-    int32_t B[4][4] = {{1, 1, 1, 1}, {2, 2, 2, 2}, {3, 3, 3, 3}, {4, 4, 4, 4}};
-
-    printf("A\n");
-    printMatrix(4, A);
-    printf("\nB\n");
-    printMatrix(4, B);
-
-    int32_t C[4][4] = {0};
-    int32_t D[4][4] = {0};
-    int32_t E[4][4] = {0};
-
-    mat_mul_rec(4, 4, A, 0, 0, B, 0, 0, C, 0, 0);
-
-    strassen(4, 4, A, B, D);
-
-    matrix_solve(4, A, B, E);
-
-    printf("Rec vs Stras\n");
-    compareMatrices(4, C, D);
-
-    printf("Rec vs Correct\n");
-    compareMatrices(4, C, E);
-
-    printf("Stras vs Correct\n");
-    compareMatrices(4, D, E);
+        printf("Strassens: %12.10f\n\n", stras_time);
+    }
 
     return 0;
 }

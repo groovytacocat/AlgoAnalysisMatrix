@@ -90,160 +90,107 @@ void mat_mul_rec(size_t dim, size_t N, const int32_t A[N][N], size_t row_A, size
                 col_C + partition);
 }
 
-void mat_add(size_t dim, int32_t A[dim][dim], int32_t B[dim][dim], int32_t C[dim][dim]) {
-    for (size_t i = 0; i < dim; i++) {
-        for (size_t j = 0; j < dim; j++) {
-            C[i][j] = A[i][j] + B[i][j];
-        }
-    }
+// Add matrices: C = A + B
+void mat_add(size_t dim, const int32_t* A, size_t stride_A, const int32_t* B,
+             size_t stride_B, int32_t* C, size_t stride_C) {
+    for (size_t i = 0; i < dim; i++)
+        for (size_t j = 0; j < dim; j++)
+            C[i * stride_C + j] = A[i * stride_A + j] + B[i * stride_B + j];
 }
 
-void mat_sub(size_t dim, int32_t A[dim][dim], int32_t B[dim][dim], int32_t C[dim][dim]) {
-    for (size_t i = 0; i < dim; i++) {
-        for (size_t j = 0; j < dim; j++) {
-            C[i][j] = A[i][j] - B[i][j];
-        }
-    }
+// Subtract matrices: C = A - B
+void mat_sub(size_t dim, const int32_t* A, size_t stride_A, const int32_t* B,
+             size_t stride_B, int32_t* C, size_t stride_C) {
+    for (size_t i = 0; i < dim; i++)
+        for (size_t j = 0; j < dim; j++)
+            C[i * stride_C + j] = A[i * stride_A + j] - B[i * stride_B + j];
 }
 
-void strassen_rec(size_t dim, size_t N, const int32_t A[N][N], size_t row_A, size_t col_A,
-                  const int32_t B[N][N], size_t row_B, size_t col_B, int32_t C[N][N],
-                  size_t row_C, size_t col_C, StrassComp* SC) {
+// Recursive Strassen multiplication
+void strassen_rec(size_t dim, const int32_t* A, size_t stride_A, const int32_t* B,
+                  size_t stride_B, int32_t* C, size_t stride_C) {
+
     if (dim == 1) {
-        C[row_C][col_C] += A[row_A][col_A] * B[row_B][col_B];
+        C[0] = A[0] * B[0];
         return;
     }
 
-    size_t partition = dim / 2;
+    size_t p    = dim / 2;
+    size_t size = p * p;
 
-    int32_t(*S1)[partition]  = (int32_t(*)[partition])SC->S1;
-    int32_t(*S2)[partition]  = (int32_t(*)[partition])SC->S2;
-    int32_t(*S3)[partition]  = (int32_t(*)[partition])SC->S3;
-    int32_t(*S4)[partition]  = (int32_t(*)[partition])SC->S4;
-    int32_t(*S5)[partition]  = (int32_t(*)[partition])SC->S5;
-    int32_t(*S6)[partition]  = (int32_t(*)[partition])SC->S6;
-    int32_t(*S7)[partition]  = (int32_t(*)[partition])SC->S7;
-    int32_t(*S8)[partition]  = (int32_t(*)[partition])SC->S8;
-    int32_t(*S9)[partition]  = (int32_t(*)[partition])SC->S9;
-    int32_t(*S10)[partition] = (int32_t(*)[partition])SC->S10;
+    // Allocate S1..S10 and P1..P7
+    int32_t* S1  = calloc(size, sizeof(int32_t));
+    int32_t* S2  = calloc(size, sizeof(int32_t));
+    int32_t* S3  = calloc(size, sizeof(int32_t));
+    int32_t* S4  = calloc(size, sizeof(int32_t));
+    int32_t* S5  = calloc(size, sizeof(int32_t));
+    int32_t* S6  = calloc(size, sizeof(int32_t));
+    int32_t* S7  = calloc(size, sizeof(int32_t));
+    int32_t* S8  = calloc(size, sizeof(int32_t));
+    int32_t* S9  = calloc(size, sizeof(int32_t));
+    int32_t* S10 = calloc(size, sizeof(int32_t));
 
-    int32_t(*P1)[partition] = (int32_t(*)[partition])SC->P1;
-    int32_t(*P2)[partition] = (int32_t(*)[partition])SC->P2;
-    int32_t(*P3)[partition] = (int32_t(*)[partition])SC->P3;
-    int32_t(*P4)[partition] = (int32_t(*)[partition])SC->P4;
-    int32_t(*P5)[partition] = (int32_t(*)[partition])SC->P5;
-    int32_t(*P6)[partition] = (int32_t(*)[partition])SC->P6;
-    int32_t(*P7)[partition] = (int32_t(*)[partition])SC->P7;
+    int32_t* P1 = calloc(size, sizeof(int32_t));
+    int32_t* P2 = calloc(size, sizeof(int32_t));
+    int32_t* P3 = calloc(size, sizeof(int32_t));
+    int32_t* P4 = calloc(size, sizeof(int32_t));
+    int32_t* P5 = calloc(size, sizeof(int32_t));
+    int32_t* P6 = calloc(size, sizeof(int32_t));
+    int32_t* P7 = calloc(size, sizeof(int32_t));
 
-    for (size_t i = 0; i < partition; i++) {
-        for (size_t j = 0; j < partition; j++) {
-            S1[i][j] = B[row_B + i][col_B + partition + j] -
-                       B[row_B + partition + i][col_B + partition + j];
-            S2[i][j] = A[row_A + i][col_A + j] + A[row_A + i][col_A + partition + j];
-            S3[i][j] = A[row_A + partition + i][col_A + j] +
-                       A[row_A + partition + i][col_A + partition + j];
-            S4[i][j] = B[row_B + partition + i][col_B + j] - B[row_B + i][col_B + j];
-            S5[i][j] =
-                A[row_A + i][col_A + j] + A[row_A + partition + i][col_A + partition + j];
-            S6[i][j] =
-                B[row_B + i][col_B + j] + B[row_B + partition + i][col_B + partition + j];
-            S7[i][j] = A[row_A + i][col_A + partition + j] -
-                       A[row_A + partition + i][col_A + partition + j];
-            S8[i][j] = B[row_B + partition + i][col_B + j] +
-                       B[row_B + partition + i][col_B + partition + j];
-            S9[i][j]  = A[row_A + i][col_A + j] - A[row_A + partition + i][col_A + j];
-            S10[i][j] = B[row_B + i][col_B + j] + B[row_B + i][col_B + partition + j];
+    // Fill S matrices
+    for (size_t i = 0; i < p; i++) {
+        for (size_t j = 0; j < p; j++) {
+            S1[i * p + j]  = B[i * stride_B + (j + p)] - B[(i + p) * stride_B + (j + p)];
+            S2[i * p + j]  = A[i * stride_A + j] + A[i * stride_A + (j + p)];
+            S3[i * p + j]  = A[(i + p) * stride_A + j] + A[(i + p) * stride_A + (j + p)];
+            S4[i * p + j]  = B[(i + p) * stride_B + j] - B[i * stride_B + j];
+            S5[i * p + j]  = A[i * stride_A + j] + A[(i + p) * stride_A + (j + p)];
+            S6[i * p + j]  = B[i * stride_B + j] + B[(i + p) * stride_B + (j + p)];
+            S7[i * p + j]  = A[i * stride_A + (j + p)] - A[(i + p) * stride_A + (j + p)];
+            S8[i * p + j]  = B[(i + p) * stride_B + j] + B[(i + p) * stride_B + (j + p)];
+            S9[i * p + j]  = A[i * stride_A + j] - A[(i + p) * stride_A + j];
+            S10[i * p + j] = B[i * stride_B + j] + B[i * stride_B + (j + p)];
         }
     }
 
-    strassen_rec(partition, partition, A, row_A, col_A, S1, 0, 0, P1, 0, 0, SC);
-    printf("P1:\n");
-    printMatrix(partition, P1);
+    // Recursive multiplications
+    strassen_rec(p, A, stride_A, S1, p, P1, p);
+    strassen_rec(p, S2, p, B + p * stride_B + p, stride_B, P2, p);
+    strassen_rec(p, S3, p, B, stride_B, P3, p);
+    strassen_rec(p, A + p * stride_A + p, stride_A, S4, p, P4, p);
+    strassen_rec(p, S5, p, S6, p, P5, p);
+    strassen_rec(p, S7, p, S8, p, P6, p);
+    strassen_rec(p, S9, p, S10, p, P7, p);
 
-    strassen_rec(partition, partition, S2, 0, 0, B, row_B + partition, col_B + partition,
-                 P2, 0, 0, SC);
-    printf("P2:\n");
-    printMatrix(partition, P2);
-
-    strassen_rec(partition, partition, S3, 0, 0, B, row_B, col_B, P3, 0, 0, SC);
-    printf("P3:\n");
-    printMatrix(partition, P3);
-
-    strassen_rec(partition, partition, A, row_A + partition, col_A + partition, S4, 0, 0,
-                 P4, 0, 0, SC);
-    printf("P4:\n");
-    printMatrix(partition, P4);
-
-    strassen_rec(partition, partition, S5, 0, 0, S6, 0, 0, P5, 0, 0, SC);
-    printf("P5:\n");
-    printMatrix(partition, P5);
-
-    strassen_rec(partition, partition, S7, 0, 0, S8, 0, 0, P6, 0, 0, SC);
-    printf("P6:\n");
-    printMatrix(partition, P6);
-
-    strassen_rec(partition, partition, S9, 0, 0, S10, 0, 0, P7, 0, 0, SC);
-    printf("P7:\n");
-    printMatrix(partition, P7);
-
-    for (size_t i = 0; i < partition; i++) {
-        for (size_t j = 0; j < partition; j++) {
-            C[row_C + i][col_C + j] += P5[i][j] + P4[i][j] - P2[i][j] + P6[i][j];
-            C[row_C + i][col_C + partition + j] += P1[i][j] + P2[i][j];
-            C[row_C + partition + i][col_C + j] += P3[i][j] + P4[i][j];
-            C[row_C + partition + i][col_C + partition + j] +=
-                P5[i][j] + P1[i][j] - P3[i][j] - P7[i][j];
+    // Combine P matrices into C
+    for (size_t i = 0; i < p; i++) {
+        for (size_t j = 0; j < p; j++) {
+            C[i * stride_C + j] =
+                P5[i * p + j] + P4[i * p + j] - P2[i * p + j] + P6[i * p + j];
+            C[i * stride_C + (j + p)] = P1[i * p + j] + P2[i * p + j];
+            C[(i + p) * stride_C + j] = P3[i * p + j] + P4[i * p + j];
+            C[(i + p) * stride_C + (j + p)] =
+                P5[i * p + j] + P1[i * p + j] - P3[i * p + j] - P7[i * p + j];
         }
     }
 
-    printf("\n----DONE-----\n\n");
-    printf("C\n");
-    printMatrix(dim, C);
-}
-
-void strassen(size_t dim, size_t N, const int32_t A[N][N], const int32_t B[N][N],
-              int32_t C[N][N]) {
-
-    StrassComp helper;
-    size_t     partition = dim / 2;
-    helper.dim           = partition;
-
-    helper.S1  = init_matrix(partition);
-    helper.S2  = init_matrix(partition);
-    helper.S3  = init_matrix(partition);
-    helper.S4  = init_matrix(partition);
-    helper.S5  = init_matrix(partition);
-    helper.S6  = init_matrix(partition);
-    helper.S7  = init_matrix(partition);
-    helper.S8  = init_matrix(partition);
-    helper.S9  = init_matrix(partition);
-    helper.S10 = init_matrix(partition);
-
-    helper.P1 = init_matrix(partition);
-    helper.P2 = init_matrix(partition);
-    helper.P3 = init_matrix(partition);
-    helper.P4 = init_matrix(partition);
-    helper.P5 = init_matrix(partition);
-    helper.P6 = init_matrix(partition);
-    helper.P7 = init_matrix(partition);
-
-    strassen_rec(dim, dim, A, 0, 0, B, 0, 0, C, 0, 0, &helper);
-
-    free(helper.S1);
-    free(helper.S2);
-    free(helper.S3);
-    free(helper.S4);
-    free(helper.S5);
-    free(helper.S6);
-    free(helper.S7);
-    free(helper.S8);
-    free(helper.S9);
-    free(helper.S10);
-    free(helper.P1);
-    free(helper.P2);
-    free(helper.P3);
-    free(helper.P4);
-    free(helper.P5);
-    free(helper.P6);
-    free(helper.P7);
+    // Free dynamically allocated matrices
+    free(S1);
+    free(S2);
+    free(S3);
+    free(S4);
+    free(S5);
+    free(S6);
+    free(S7);
+    free(S8);
+    free(S9);
+    free(S10);
+    free(P1);
+    free(P2);
+    free(P3);
+    free(P4);
+    free(P5);
+    free(P6);
+    free(P7);
 }
