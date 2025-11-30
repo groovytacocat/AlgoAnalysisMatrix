@@ -1,6 +1,7 @@
 #include <matrix.h>
 #include <stdint.h>
 #include <stdlib.h>
+#include <stdio.h>
 
 void fill_matrix(size_t dim, uint32_t M[dim][dim]) {
     for (size_t i = 0; i < dim; i++) {
@@ -11,9 +12,7 @@ void fill_matrix(size_t dim, uint32_t M[dim][dim]) {
 }
 
 uint32_t* init_matrix(size_t dim) {
-    uint32_t* M = calloc(dim * dim, sizeof(uint32_t));
-
-    return M;
+    return calloc(dim * dim, sizeof(uint32_t));
 }
 
 void clear_matrix(size_t dim, uint32_t M[dim][dim]) {
@@ -24,28 +23,9 @@ void clear_matrix(size_t dim, uint32_t M[dim][dim]) {
     }
 }
 
-void free_matrix(uint32_t** M, size_t dim) {
-    for (size_t i = 0; i < dim; i++) {
-        free(M[i]);
-    }
-
-    free(M);
-}
-
-void print_matrix(uint32_t** M, size_t dim) {
-    for (size_t i = 0; i < dim; i++) {
-        printf("[ ");
-        for (size_t j = 0; j < dim - 1; j++) {
-            printf("%11d\t", M[i][j]);
-        }
-
-        printf("%11d ]\n", M[i][dim - 1]);
-    }
-}
-
-void mat_mul_rec(size_t dim, uint32_t A[dim][dim], size_t row_A, size_t col_A,
-                 uint32_t B[dim][dim], size_t row_B, size_t col_B, uint32_t C[dim][dim],
-                 size_t row_C, size_t col_C) {
+void mat_mul_rec(size_t dim, const uint32_t A[dim][dim], size_t row_A, size_t col_A,
+                 const uint32_t B[dim][dim], size_t row_B, size_t col_B,
+                 uint32_t C[dim][dim], size_t row_C, size_t col_C) {
     if (dim == 1) {
         C[row_C][col_C] += A[row_A][col_A] * B[row_B][col_B];
         return;
@@ -85,9 +65,27 @@ void mat_mul_rec(size_t dim, uint32_t A[dim][dim], size_t row_A, size_t col_A,
                 col_B + partition, C, row_C + partition, col_C + partition);
 }
 
-void strassen(size_t dim, const uint32_t A[dim][dim], size_t row_A, size_t col_A,
-              const uint32_t B[dim][dim], size_t row_B, size_t col_B,
-              uint32_t C[dim][dim], size_t row_C, size_t col_C) {
+void mat_add(size_t dim, uint32_t A[dim][dim], uint32_t B[dim][dim],
+             uint32_t C[dim][dim]) {
+    for (size_t i = 0; i < dim; i++) {
+        for (size_t j = 0; j < dim; j++) {
+            C[i][j] = A[i][j] + B[i][j];
+        }
+    }
+}
+
+void mat_sub(size_t dim, uint32_t A[dim][dim], uint32_t B[dim][dim],
+             uint32_t C[dim][dim]) {
+    for (size_t i = 0; i < dim; i++) {
+        for (size_t j = 0; j < dim; j++) {
+            C[i][j] = A[i][j] - B[i][j];
+        }
+    }
+}
+
+void strassen_rec(size_t dim, const uint32_t A[dim][dim], size_t row_A, size_t col_A,
+                  const uint32_t B[dim][dim], size_t row_B, size_t col_B,
+                  uint32_t C[dim][dim], size_t row_C, size_t col_C, StrassComp* SC) {
     if (dim == 1) {
         C[row_C][col_C] += A[row_A][col_A] * B[row_B][col_B];
         return;
@@ -95,16 +93,24 @@ void strassen(size_t dim, const uint32_t A[dim][dim], size_t row_A, size_t col_A
 
     size_t partition = dim / 2;
 
-    uint32_t S1[partition][partition];
-    uint32_t S2[partition][partition];
-    uint32_t S3[partition][partition];
-    uint32_t S4[partition][partition];
-    uint32_t S5[partition][partition];
-    uint32_t S6[partition][partition];
-    uint32_t S7[partition][partition];
-    uint32_t S8[partition][partition];
-    uint32_t S9[partition][partition];
-    uint32_t S10[partition][partition];
+    uint32_t(*S1)[partition]  = (uint32_t(*)[partition])SC->S1;
+    uint32_t(*S2)[partition]  = (uint32_t(*)[partition])SC->S2;
+    uint32_t(*S3)[partition]  = (uint32_t(*)[partition])SC->S3;
+    uint32_t(*S4)[partition]  = (uint32_t(*)[partition])SC->S4;
+    uint32_t(*S5)[partition]  = (uint32_t(*)[partition])SC->S5;
+    uint32_t(*S6)[partition]  = (uint32_t(*)[partition])SC->S6;
+    uint32_t(*S7)[partition]  = (uint32_t(*)[partition])SC->S7;
+    uint32_t(*S8)[partition]  = (uint32_t(*)[partition])SC->S8;
+    uint32_t(*S9)[partition]  = (uint32_t(*)[partition])SC->S9;
+    uint32_t(*S10)[partition] = (uint32_t(*)[partition])SC->S10;
+
+    uint32_t(*P1)[partition] = (uint32_t(*)[partition])SC->P1;
+    uint32_t(*P2)[partition] = (uint32_t(*)[partition])SC->P2;
+    uint32_t(*P3)[partition] = (uint32_t(*)[partition])SC->P3;
+    uint32_t(*P4)[partition] = (uint32_t(*)[partition])SC->P4;
+    uint32_t(*P5)[partition] = (uint32_t(*)[partition])SC->P5;
+    uint32_t(*P6)[partition] = (uint32_t(*)[partition])SC->P6;
+    uint32_t(*P7)[partition] = (uint32_t(*)[partition])SC->P7;
 
     for (size_t i = 0; i < partition; i++) {
         for (size_t j = 0; j < partition; j++) {
@@ -127,29 +133,16 @@ void strassen(size_t dim, const uint32_t A[dim][dim], size_t row_A, size_t col_A
         }
     }
 
-    uint32_t P1[partition][partition];
-    uint32_t P2[partition][partition];
-    uint32_t P3[partition][partition];
-    uint32_t P4[partition][partition];
-    uint32_t P5[partition][partition];
-    uint32_t P6[partition][partition];
-    uint32_t P7[partition][partition];
+    strassen_rec(partition, A, row_A, col_A, S1, 0, 0, P1, 0, 0, SC);
+    strassen_rec(partition, S2, 0, 0, B, row_B + partition, col_B + partition, P2, 0, 0,
+                 SC);
+    strassen_rec(partition, S3, 0, 0, B, row_B, col_B, P3, 0, 0, SC);
+    strassen_rec(partition, A, row_A + partition, col_A + partition, S4, 0, 0, P4, 0, 0,
+                 SC);
+    strassen_rec(partition, S5, 0, 0, S6, 0, 0, P5, 0, 0, SC);
+    strassen_rec(partition, S7, 0, 0, S8, 0, 0, P6, 0, 0, SC);
+    strassen_rec(partition, S9, 0, 0, S10, 0, 0, P7, 0, 0, SC);
 
-    strassen(partition, A, row_A, col_A, S1, 0, 0, P1, 0, 0);
-    strassen(partition, S2, 0, 0, B, row_B + partition, col_B + partition, P2, 0, 0);
-    strassen(partition, S3, 0, 0, B, row_B, col_B, P3, 0, 0);
-    strassen(partition, A, row_A + partition, col_A + partition, S4, 0, 0, P4, 0, 0);
-    strassen(partition, S5, 0, 0, S6, 0, 0, P5, 0, 0);
-    strassen(partition, S7, 0, 0, S8, 0, 0, P6, 0, 0);
-    strassen(partition, S9, 0, 0, S10, 0, 0, P7, 0, 0);
-    /*
-    strassen(S2, 0, 0, B, row_B + partition, col_B + partition, P2, 0, 0, partition);
-    strassen(S3, 0, 0, B, row_B, col_B, P3, 0, 0, partition);
-    strassen(A, row_A + partition, col_A + partition, S4, 0, 0, P4, 0, 0, partition);
-    strassen(S5, 0, 0, S6, 0, 0, P5, 0, 0, partition);
-    strassen(S7, 0, 0, S8, 0, 0, P6, 0, 0, partition);
-    strassen(S9, 0, 0, S10, 0, 0, P7, 0, 0, partition);
-*/
     for (size_t i = 0; i < partition; i++) {
         for (size_t j = 0; j < partition; j++) {
             C[row_C + i][col_C + j] += P5[i][j] + P4[i][j] - P2[i][j] + P6[i][j];
@@ -159,4 +152,51 @@ void strassen(size_t dim, const uint32_t A[dim][dim], size_t row_A, size_t col_A
                 P5[i][j] + P1[i][j] - P3[i][j] - P7[i][j];
         }
     }
+}
+
+void strassen(size_t dim, const uint32_t A[dim][dim], const uint32_t B[dim][dim],
+              uint32_t C[dim][dim]) {
+
+    StrassComp helper;
+    size_t     partition = dim / 2;
+    helper.dim           = partition;
+
+    helper.S1  = init_matrix(partition);
+    helper.S2  = init_matrix(partition);
+    helper.S3  = init_matrix(partition);
+    helper.S4  = init_matrix(partition);
+    helper.S5  = init_matrix(partition);
+    helper.S6  = init_matrix(partition);
+    helper.S7  = init_matrix(partition);
+    helper.S8  = init_matrix(partition);
+    helper.S9  = init_matrix(partition);
+    helper.S10 = init_matrix(partition);
+
+    helper.P1 = init_matrix(partition);
+    helper.P2 = init_matrix(partition);
+    helper.P3 = init_matrix(partition);
+    helper.P4 = init_matrix(partition);
+    helper.P5 = init_matrix(partition);
+    helper.P6 = init_matrix(partition);
+    helper.P7 = init_matrix(partition);
+
+    strassen_rec(dim, A, 0, 0, B, 0, 0, C, 0, 0, &helper);
+
+    free(helper.S1);
+    free(helper.S2);
+    free(helper.S3);
+    free(helper.S4);
+    free(helper.S5);
+    free(helper.S6);
+    free(helper.S7);
+    free(helper.S8);
+    free(helper.S9);
+    free(helper.S10);
+    free(helper.P1);
+    free(helper.P2);
+    free(helper.P3);
+    free(helper.P4);
+    free(helper.P5);
+    free(helper.P6);
+    free(helper.P7);
 }

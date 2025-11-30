@@ -1,0 +1,41 @@
+
+Average time to multiply matrices of size 2 x 2 with 100 iterations
+Recursive: 0.0000000443
+Strassens: 0.0000003440
+
+Average time to multiply matrices of size 4 x 4 with 100 iterations
+Recursive: 0.0000002397
+Strassens: 0.0000006307
+
+Average time to multiply matrices of size 8 x 8 with 100 iterations
+Recursive: 0.0000019053
+Strassens: 0.0000027742
+
+Average time to multiply matrices of size 16 x 16 with 100 iterations
+Recursive: 0.0000146306
+Strassens: 0.0000274161
+
+Average time to multiply matrices of size 32 x 32 with 100 iterations
+Recursive: 0.0001205098
+Strassens: 0.0000768765
+
+Average time to multiply matrices of size 64 x 64 with 100 iterations
+Recursive: 0.0006157118
+Strassens: 0.0005289725
+
+Average time to multiply matrices of size 128 x 128 with 100 iterations
+Recursive: 0.0049705650
+Strassens: 0.0038261572
+
+Average time to multiply matrices of size 256 x 256 with 100 iterations
+Recursive: 0.0406686273
+Strassens: 0.0298528733
+
+Average time to multiply matrices of size 512 x 512 with 100 iterations
+Recursive: 0.3229157863
+Strassens: 0.2063574177
+
+Average time to multiply matrices of size 1024 x 1024 with 100 iterations
+Recursive: 2.5941993271
+Strassens: 1.4498933438
+
