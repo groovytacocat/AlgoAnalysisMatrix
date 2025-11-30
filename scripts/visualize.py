@@ -5,14 +5,14 @@ x_pts = [2**x for x in range(1, 11)]
 rec_pts = []
 stras_pts = []
 
-f = open("results.txt", "r")
+f = open("../Results/results.txt", "r")
 
 for line in f:
     line = line.strip()
     if line.startswith("Rec"):
-        rec_pts.append(float(line.split(":")[1].strip()))
+        rec_pts.append(float(line.split()[2].strip()))
     elif line.startswith("Stras"):
-        stras_pts.append(float(line.split(":")[1].strip()))
+        stras_pts.append(float(line.split()[2].strip()))
 
 f.close()
 
