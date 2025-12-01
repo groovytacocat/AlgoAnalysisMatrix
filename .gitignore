@@ -58,3 +58,4 @@ dkms.conf
 MatMul
 *.bak
 .venv/
+.DS_Store
